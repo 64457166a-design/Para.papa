@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>¡Feliz Día del Padre!</title>
+    <style>
+        /* --- CONFIGURACIÓN GENERAL Y TOQUE ESPECIAL --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: radial-gradient(circle at center, #1e3c72 0%, #111e38 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            perspective: 1000px;
+        }
+
+        /* Fondo de estrellas/partículas decorativas */
+        .background-particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* --- TITULAR PRINCIPAL (Primeras letras que aparecen) --- */
+        .main-title {
+            color: #f39c12;
+            font-size: 2.5rem;
+            font-weight: bold;
+            text-shadow: 0px 4px 10px rgba(0, 0, 0, 0.5);
+            margin-bottom: 30px;
+            z-index: 10;
+            text-align: center;
+            font-family: 'Georgia', serif;
+            animation: fadeInDown 1.2s ease-out;
+        }
+
+        /* --- CONTENEDOR DE LA CARTA --- */
+        .envelope-wrapper {
+            position: relative;
+            cursor: pointer;
+            z-index: 10;
+            transition: transform 0.3s ease;
+        }
+
+        .envelope-wrapper:hover {
+            transform: scale(1.03);
+        }
+
+        .envelope {
+            position: relative;
+            width: 280px;
+            height: 180px;
+            background: #2c3e50;
+            border-bottom-left-radius: 6px;
+            border-bottom-right-radius: 6px;
+            box-shadow: 0px 15px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Parte delantera/cortes del sobre */
+        .envelope::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            border-width: 90px 140px 90px 0;
+            border-style: solid;
+            border-color: transparent #34495e transparent transparent;
+            z-index: 3;
+            border-bottom-right-radius: 6px;
+        }
+
+        .envelope::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            border-width: 90px 0 90px 140px;
+            border-style: solid;
+            border-color: transparent transparent transparent #34495e;
+            z-index: 3;
+            border-bottom-left-radius: 6px;
+        }
+
+        /* Solapa del sobre */
+        .flap {
+            position: absolute;
+            top: 0;
+            width: 0;
+            height: 0;
+            border-width: 100px 140px 0 140px;
+            border-style: solid;
+            border-color: #1a252f transparent transparent transparent;
+            top: 0;
+            transform-origin: top;
+            transition: transform 0.4s ease 0.2s, z-index 0.2s ease 0.2s;
+            z-index: 4;
+        }
+
+        /* Fondo interior del sobre */
+        .pocket {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #243342;
+            z-index: 1;
+            border-bottom-left-radius: 6px;
+            border-bottom-right-radius: 6px;
+        }
+
+        /* --- LA TARJETA (Cuando se saca la carta) --- */
+        .letter {
+            position: absolute;
+            bottom: 0;
+            left: 15px;
+            width: 250px;
+            height: 150px;
+            background: #fffdf0;
+            padding: 15px;
+            border-radius: 4px;
+            box-shadow: 0px 2px 10px rgba(0,0,0,0.1);
+            transition: transform 0.6s ease 0.4s, z-index 0.1s ease 0.4s, height 0.6s ease;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .letter-text {
+            font-family: 'Georgia', serif;
+            color: #2c3e50;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        /* --- ANIMACIÓN DE APERTURA (ACTIVADA POR JS) --- */
+        .envelope-wrapper.open .flap {
+            transform: rotateX(180deg);
+            z-index: 1;
+        }
+
+        .envelope-wrapper.open .letter {
+            transform: translateY(-90px);
+            z-index: 5;
+        }
+
+        /* --- PANTALLA COMPLETA: CARTA DESDOBLADA --- */
+        .fullscreen-card {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(11, 30, 56, 0.95);
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .fullscreen-card.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Animación de desdoblar el pergamino/carta */
+        .card-body {
+            background: #fffdf0;
+            width: 90%;
+            max-width: 500px;
+            padding: 40px 30px;
+            border-radius: 12px;
+            box-shadow: 0px 20px 50px rgba(0, 0, 0, 0.6);
+            border: 3px solid #f39c12;
+            text-align: center;
+            transform: scaleY(0);
+            transform-origin: top;
+            transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .fullscreen-card.show .card-body {
+            transform: scaleY(1);
+        }
+
+        .final-title {
+            color: #d35400;
+            font-size: 2.2rem;
+            font-family: 'Georgia', serif;
+            margin-bottom: 20px;
+        }
+
+        .final-message {
+            color: #2c3e50;
+            font-size: 1.5rem;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            font-weight: 600;
+        }
+
+        /* El extra añadido al final */
+        .extra-touch {
+            font-size: 1.1rem;
+            color: #7f8c8d;
+            font-style: italic;
+            border-top: 1px solid #e2dfd2;
+            padding-top: 15px;
+            animation: pulse 2s infinite;
+        }
+
+        .close-btn {
+            margin-top: 25px;
+            padding: 10px 25px;
+            background: #f39c12;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(243, 156, 18, 0.4);
+            transition: background 0.3s;
+        }
+
+        .close-btn:hover {
+            background: #e67e22;
+        }
+
+        /* --- ANIMACIONES --- */
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+
+        /* Decoración de clicks flotantes */
+        .heart-pop {
+            position: absolute;
+            font-size: 1.5rem;
+            animation: floatUp 1s ease-out forwards;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-100px) scale(1.4); }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas class="background-particles" id="canvas"></canvas>
+
+    <h1 class="main-title">¡Feliz Día del Padre! 👔</h1>
+
+    <div class="envelope-wrapper" id="envelopeWrapper">
+        <div class="envelope">
+            <div class="flap"></div>
+            <div class="letter" id="letter">
+                <div class="letter-text">¡Feliz Día<br>del Padre! 🌟</div>
+            </div>
+            <div class="pocket"></div>
+        </div>
+    </div>
+
+    <div class="fullscreen-card" id="fullscreenCard">
+        <div class="card-body">
+            <h2 class="final-title">❤️ ¡Para el mejor papá! ❤️</h2>
+            <p class="final-message">¡Feliz día del padre, te quiero mucho papá! 😁❤️</p>
+            
+            <p class="extra-touch">Gracias por ser mi guía, mi apoyo incondicional y mi mayor ejemplo a seguir todos los días. ✨</p>
+            
+            <button class="close-btn" id="closeBtn">Volver a guardar</button>
+        </div>
+    </div>
+
+    <script>
+        // --- EFECTO DE FONDO INTERACTIVO (Toque Especial) ---
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 3 + 1;
+                this.speedX = Math.random() * 0.5 - 0.25;
+                this.speedY = Math.random() * -0.5 - 0.2;
+                this.alpha = Math.random();
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                if (this.y < 0) this.y = canvas.height;
+                if (this.x < 0 || this.x > canvas.width) this.x = Math.random() * canvas.width;
+            }
+            draw() {
+                ctx.fillStyle = `rgba(243, 156, 18, ${this.alpha})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        for (let i = 0; i < 60; i++) {
+            particles.push(new Particle());
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+
+
+        // --- LÓGICA DE LAS ANIMACIONES DE LA CARTA ---
+        const envelopeWrapper = document.getElementById('envelopeWrapper');
+        const letter = document.getElementById('letter');
+        const fullscreenCard = document.getElementById('fullscreenCard');
+        const closeBtn = document.getElementById('closeBtn');
+
+        // Paso 1 y 2: Abrir sobre y sacar la minicarta
+        envelopeWrapper.addEventListener('click', (e) => {
+            if(!envelopeWrapper.classList.contains('open')) {
+                envelopeWrapper.classList.add('open');
+                
+                // Efecto extra: Corazones flotantes al hacer click
+                createHeart(e.clientX, e.clientY);
+
+                // Paso 3: Esperar que termine de salir la minicarta y desdoblar a pantalla completa
+                setTimeout(() => {
+                    fullscreenCard.classList.add('show');
+                }, 1500); 
+            }
+        });
+
+        // Cerrar la carta desdoblada si se desea ver de nuevo
+        closeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            fullscreenCard.classList.remove('show');
+            setTimeout(() => {
+                envelopeWrapper.classList.remove('open');
+            }, 400);
+        });
+
+        // Función para generar mini emojis flotantes al interactuar
+        function createHeart(x, y) {
+            const emojis = ['❤️', '✨', '👔', '😁'];
+            for(let i=0; i<8; i++) {
+                const heart = document.createElement('div');
+                heart.classList.add('heart-pop');
+                heart.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                heart.style.left = `${x + (Math.random() * 60 - 30)}px`;
+                heart.style.top = `${y + (Math.random() * 60 - 30)}px`;
+                document.body.appendChild(heart);
+                
+                setTimeout(() => {
+                    heart.remove();
+                }, 1000);
+            }
+        }
+    </script>
+</body>
+</html>
